@@ -1,0 +1,38 @@
+# widok Sterowanie (wszystko, co można zmieniać).
+# Wklej pod kluczem `views:` istniejącego dashboardu (Edytor kodu źródłowego), albo użyj dashboard.yaml z całością.
+# Wymaga zasobów /local/c14-rekuperator-card.js i /local/c14-schedule-card.js (patrz dashboard/README.md).
+views:
+  - title: Sterowanie
+    path: sterowanie
+    icon: mdi:tune-variant
+    cards:
+      - type: custom:c14-rekuperator-card
+        title: AERO 4
+
+      - type: custom:c14-schedule-card
+        title: Harmonogram Nano
+
+      - type: entities
+        title: Tryb pracy i wydajność stref
+        show_header_toggle: false
+        entities:
+          - select.rekuperator_sterowanie_trybem_wentylacji
+          - select.rekuperator_wydajnosc_strefy_komfort
+          - select.rekuperator_wydajnosc_strefy_eko
+          - select.rekuperator_wydajnosc_strefy_poza_domem_urlop
+
+      - type: entities
+        title: Bypass
+        show_header_toggle: false
+        entities:
+          - select.rekuperator_bypass_tryb
+          - number.rekuperator_bypass_prog_t_zewnetrznej
+          - binary_sensor.rekuperator_bypass
+
+      - type: entities
+        title: Filtr
+        show_header_toggle: false
+        entities:
+          - sensor.rekuperator_filtr_dni_od_wymiany
+          - sensor.rekuperator_filtr_dni_do_wymiany
+          - button.rekuperator_filtr_wymieniony_zeruj_licznik

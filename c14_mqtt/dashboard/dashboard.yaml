@@ -1,0 +1,122 @@
+# Dashboard "Rekuperator": dwa widoki.
+#   1. Sterowanie   - wszystko, co można zmieniać z Home Assistanta
+#   2. Diagnostyka  - dane tylko do odczytu, nastawy odczytane z rejestrów, wykresy i debug
+# Wklej w: Dashboard -> Edytuj -> ⋮ -> Edytor kodu źródłowego (zastępuje CAŁY dashboard;
+# przy istniejącym dashboardzie dopisz tylko oba widoki pod kluczem `views:`).
+# Zasoby (Ustawienia -> Dashboardy -> ⋮ -> Zasoby, typ "Moduł JavaScript"):
+#   /local/c14-rekuperator-card.js   i   /local/c14-schedule-card.js
+# Nazwy encji wynikają z opcji add-onu `device_name` (domyślnie "Rekuperator" -> *.rekuperator_*).
+# Jeśli ją zmienisz, popraw prefiks tutaj oraz w kartach (obiekt DEFAULTS na początku pliku .js).
+views:
+  - title: Sterowanie
+    path: sterowanie
+    icon: mdi:tune-variant
+    cards:
+      - type: custom:c14-rekuperator-card
+        title: AERO 4
+
+      - type: custom:c14-schedule-card
+        title: Harmonogram Nano
+
+      - type: entities
+        title: Tryb pracy i wydajność stref
+        show_header_toggle: false
+        entities:
+          - select.rekuperator_sterowanie_trybem_wentylacji
+          - select.rekuperator_wydajnosc_strefy_komfort
+          - select.rekuperator_wydajnosc_strefy_eko
+          - select.rekuperator_wydajnosc_strefy_poza_domem_urlop
+
+      - type: entities
+        title: Bypass
+        show_header_toggle: false
+        entities:
+          - select.rekuperator_bypass_tryb
+          - number.rekuperator_bypass_prog_t_zewnetrznej
+          - binary_sensor.rekuperator_bypass
+
+      - type: entities
+        title: Filtr
+        show_header_toggle: false
+        entities:
+          - sensor.rekuperator_filtr_dni_od_wymiany
+          - sensor.rekuperator_filtr_dni_do_wymiany
+          - button.rekuperator_filtr_wymieniony_zeruj_licznik
+
+  - title: Diagnostyka
+    path: diagnostyka
+    icon: mdi:bug-outline
+    cards:
+      - type: entities
+        title: Pomiary
+        entities:
+          - sensor.rekuperator_temperatura_czerpni
+          - sensor.rekuperator_temperatura_nawiewu
+          - sensor.rekuperator_temperatura_wyrzutu
+          - sensor.rekuperator_temperatura_wywiewu
+          - sensor.rekuperator_temperatura_pomieszczenia
+          - sensor.rekuperator_temperatura_zadana
+          - sensor.rekuperator_bieg
+          - sensor.rekuperator_nawiew
+          - sensor.rekuperator_wyciag
+          - sensor.rekuperator_tryb_wentylacji
+          - sensor.rekuperator_stan_pracy
+          - binary_sensor.rekuperator_urlop
+          - sensor.rekuperator_sprawnosc_odzysku_ciepla
+
+      - type: entities
+        title: Panel NANO
+        entities:
+          - sensor.rekuperator_zegar_panelu
+          - sensor.rekuperator_dzien_tygodnia_panel
+
+      - type: entities
+        title: Wynik sterowania i harmonogram (odczyt)
+        entities:
+          - sensor.rekuperator_wynik_ostatniego_sterowania_trybem
+          - sensor.rekuperator_harmonogram_nano
+
+      - type: entities
+        title: Nastawy wentylatorów (odczyt)
+        entities:
+          - sensor.rekuperator_nastawa_nawiewu_bieg_1
+          - sensor.rekuperator_nastawa_nawiewu_bieg_2
+          - sensor.rekuperator_nastawa_nawiewu_bieg_3
+          - sensor.rekuperator_nastawa_nawiewu_wietrzenie
+          - sensor.rekuperator_nastawa_wywiewu_bieg_1
+          - sensor.rekuperator_nastawa_wywiewu_bieg_2
+          - sensor.rekuperator_nastawa_wywiewu_bieg_3
+          - sensor.rekuperator_nastawa_wywiewu_wietrzenie
+
+      - type: entities
+        title: Nastawy serwisowe (odczyt)
+        entities:
+          - sensor.rekuperator_nastawa_temp_nawiewu_min
+          - sensor.rekuperator_nastawa_temp_nawiewu_maks
+          - sensor.rekuperator_nastawa_histereza_rozmrazania
+          - sensor.rekuperator_nastawa_temp_rozmrazania
+          - sensor.rekuperator_nastawa_wybieg_wentylatorow
+
+      - type: history-graph
+        title: Temperatury (24 h)
+        hours_to_show: 24
+        entities:
+          - entity: sensor.rekuperator_temperatura_czerpni
+          - entity: sensor.rekuperator_temperatura_nawiewu
+          - entity: sensor.rekuperator_temperatura_wywiewu
+          - entity: sensor.rekuperator_temperatura_wyrzutu
+
+      - type: history-graph
+        title: Bieg i sprawność odzysku (24 h)
+        hours_to_show: 24
+        entities:
+          - entity: sensor.rekuperator_bieg
+          - entity: sensor.rekuperator_sprawnosc_odzysku_ciepla
+
+      - type: entities
+        title: Debug (włącz encje w Ustawienia -> Encje)
+        entities:
+          - sensor.rekuperator_aero_pole_f22_surowe
+          - sensor.rekuperator_aero_pole_f27_surowe
+          - sensor.rekuperator_ramka_aero_hex
+          - sensor.rekuperator_ramka_panelu_hex

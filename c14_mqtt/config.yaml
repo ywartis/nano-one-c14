@@ -1,0 +1,45 @@
+name: "C14 Rekuperator MQTT"
+version: "0.7.2"
+slug: c14_mqtt
+description: "Compit C14 (Nano One + AERO 4A2) przez RS-485: odczyt i opcjonalne sterowanie, publikacja do MQTT (discovery)"
+arch: [aarch64, amd64, armv7]
+startup: services
+boot: auto
+init: false
+services:
+  - mqtt:need
+uart: true
+homeassistant_api: true
+map:
+  - type: share
+    read_only: false
+  - type: homeassistant_config
+    read_only: false
+options:
+  device: /dev/ttyUSB0
+  baudrate: 9600
+  device_name: Rekuperator
+  min_interval: 10
+  log_changes: true
+  scan: false
+  write_test: ""
+  scan_list: ""
+  window_test: ""
+  filter_interval: 30
+  allow_write: false
+  auto_setup: true
+  reset_dashboard: false
+schema:
+  device: str
+  baudrate: int
+  device_name: str
+  min_interval: int
+  log_changes: bool
+  scan: bool
+  write_test: str?
+  scan_list: str?
+  window_test: str?
+  filter_interval: int
+  allow_write: bool
+  auto_setup: bool
+  reset_dashboard: bool
