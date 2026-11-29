@@ -25,7 +25,8 @@ Lokalna integracja **Home Assistanta** z rekuperatorem **Compit AERO 4A2** i pan
 8. [Bezpieczeństwo](#bezpieczeństwo)
 9. [Rozwiązywanie problemów](#rozwiązywanie-problemów)
 10. [Dokumentacja techniczna](#dokumentacja-techniczna)
-11. [Wkład i licencja](#wkład-i-licencja)
+11. [Podziękowania](#podziękowania)
+12. [Wkład i licencja](#wkład-i-licencja)
 
 ## Co potrafi
 
@@ -187,10 +188,19 @@ Krótko (całość: [docs/troubleshooting.md](docs/troubleshooting.md)):
 - [docs/safety.md](docs/safety.md): zasady zapisu
 - [docs/troubleshooting.md](docs/troubleshooting.md): diagnostyka
 
+## Podziękowania
+
+Ten projekt nie powstałby bez pracy ludzi, którzy wcześniej odkryli i opisali protokół C14 oraz udostępnili swoje rozwiązania. W dużej mierze pomogli mi:
+
+- **Piotr Misztala** ([`piotremis`](https://github.com/piotremis)), autor [`aero-c14`](https://github.com/piotremis/aero-c14): integracji HA dla AERO 4 z panelem Nano Color 2 (odczyt, sterowanie wentylacją i harmonogramem przez C14/RS-485). Stąd pochodzą m.in. sekwencja „otwartego okna" przed zapisem i katalog rejestrów, od których zacząłem badanie Nano One.
+- **Michał Nowak** ([`mnowak3`](https://github.com/mnowak3)), autor [`ha-compit-c14`](https://github.com/mnowak3/ha-compit-c14): integracji HA dla AERO 4A + Nano Color przez magistralę C14 z użyciem konwertera RS-485/Ethernet (USR-DR164), która pokazała, że da się to zrobić lokalnie i przez sieć.
+
+Dziękuję też autorowi [`d-lebed/esphome-awenta-auros`](https://github.com/d-lebed/esphome-awenta-auros) za opis ramki i komend odczytu, zapisu i telemetrii.
+
+Oba pierwsze projekty są na licencji MIT. Ten projekt jest niezależną implementacją pod Nano One v15 (inna mapa rejestrów niż Nano Color 2), a mapa rejestrów i sterowanie opisane w `docs/` pochodzą z własnych testów na sprzęcie.
+
 ## Wkład i licencja
 
 Zgłoszenia i poprawki mile widziane, zwłaszcza **potwierdzenia na innych wersjach paneli i sterowników**. Zasady: [CONTRIBUTING.md](CONTRIBUTING.md). Zmiany: [CHANGELOG.md](CHANGELOG.md).
-
-Podziękowania dla projektów, z których pochodzi wiedza o protokole: [`piotremis/aero-c14`](https://github.com/piotremis/aero-c14) (okno zapisu) i [`d-lebed/esphome-awenta-auros`](https://github.com/d-lebed/esphome-awenta-auros) (opis ramki i komend).
 
 Licencja: MIT, patrz [LICENSE](LICENSE).

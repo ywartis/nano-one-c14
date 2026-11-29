@@ -20,7 +20,7 @@ Wartość `−1` (po odjęciu bazy) oznacza „rejestr nie istnieje". Pole wype�
 
 ## Zapis (`W`, 0x57) – „otwarte okno"
 
-Wzorzec z projektu `piotremis/aero-c14`:
+Wzorzec z projektu [`piotremis/aero-c14`](https://github.com/piotremis/aero-c14) (Piotr Misztala):
 
 1. Po `F0 44` odczekaj ok. 60 ms i wyślij ramkę otwarcia okna: `E4 45 34 70 78` + 24 × `00` + `23` (z sumą kontrolną).
 2. Poczekaj do ok. 1 s na potwierdzenie `F0 65 21 29 00 …`.
@@ -37,6 +37,7 @@ Wartości biegu, trybu, temperatur, bypassu itd. publikowane przez dodatek pocho
 
 ## Źródła
 
-- `piotremis/aero-c14` (okno zapisu, katalog rejestrów Nano Color 2),
+- [`piotremis/aero-c14`](https://github.com/piotremis/aero-c14), autor Piotr Misztala (okno zapisu, katalog rejestrów Nano Color 2),
+- [`mnowak3/ha-compit-c14`](https://github.com/mnowak3/ha-compit-c14), autor Michał Nowak (integracja AERO 4A + Nano Color przez C14 i konwerter RS-485/Ethernet),
 - `d-lebed/esphome-awenta-auros` (opis ramki i komend R/W/T),
 - instrukcje producenta Nano One v15 i AERO 4A.
