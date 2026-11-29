@@ -9,6 +9,7 @@ Dodatek czyta magistralę Compit C14 (Nano One + AERO 4A2), publikuje encje do M
 | `device_name` | nazwa urządzenia w HA, wpływa na identyfikatory encji (`*.rekuperator_*`) |
 | `auto_setup` | kopiuje karty do `/config/www/`, rejestruje zasoby i tworzy dashboard „Rekuperator” (domyślnie `true`) |
 | `reset_dashboard` | jednorazowo nadpisuje ten dashboard wersją z dodatku |
+| `skip_compat_check` | pomija kontrolę zgodności przed zapisem (tylko dla zweryfikowanego sprzętu) |
 | `allow_write` | `false` = tylko odczyt (domyślnie); `true` = sterowanie z HA (patrz `docs/safety.md`) |
 | `filter_interval` | interwał wymiany filtra z panelu (dni), do wyliczenia „dni do wymiany" |
 | `min_interval` | minimalny odstęp publikacji pomiarów (s) |

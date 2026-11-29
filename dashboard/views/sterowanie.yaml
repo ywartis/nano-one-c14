@@ -20,6 +20,7 @@ views:
           - select.rekuperator_wydajnosc_strefy_komfort
           - select.rekuperator_wydajnosc_strefy_eko
           - select.rekuperator_wydajnosc_strefy_poza_domem_urlop
+          - sensor.rekuperator_zgodnosc_z_nano_one_v15
 
       - type: entities
         title: Bypass

@@ -13,6 +13,16 @@ Lokalna integracja **Home Assistanta** z rekuperatorem **Compit AERO 4A2** i pan
 
 > **English summary:** Home Assistant add-on + Lovelace cards for Compit AERO 4A2 / Nano One v15 over the C14 RS-485 bus (9600 8N1). Fully local, MQTT discovery, **read-only by default**; control (mode, gears, zones, weekly schedule, bypass, filter counter) is opt-in via `allow_write`. Tested on a single installation. Documentation is in Polish.
 
+> ### Status: beta
+> Projekt powstał na **jednej instalacji** (Compit AERO 4A2 + Nano One v15, konwerter Waveshare RS485 TO ETH) i na niej jest sprawdzony. **Szukam testerów** z innym sprzętem (inna wersja panelu, adapter USB, inne oprogramowanie sterownika): zgłoś wynik w [Issues](https://github.com/ywartis/nano-one-c14/issues), nawet jeśli „działa bez zmian”.
+> - **Odczyt jest bezpieczny**: dodatek nic nie wysyła, dopóki nie włączysz `allow_write`.
+> - **Zapis jest dodatkowo chroniony kontrolą zgodności**: dodatek zapisuje tylko wtedy, gdy wszystkie rejestry sterujące odpowiadają jak w Nano One v15 (patrz [Bezpieczeństwo](#bezpieczeństwo)). Przy innym panelu zapis zostanie zablokowany, a powód zobaczysz w encji „Zgodność z Nano One v15”.
+> - Co **nie** zostało sprawdzone na żywo, jest wymienione w [Co potrafi](#co-potrafi) i w [docs/registers.md](docs/registers.md).
+
+<!-- Zrzut ekranu dashboardu: dodaj plik docs/img/dashboard.png i odkomentuj linię poniżej.
+![Dashboard Rekuperator](docs/img/dashboard.png)
+-->
+
 ## Spis treści
 
 1. [Co potrafi](#co-potrafi)
@@ -123,6 +133,7 @@ Gdy odczyty są poprawne, przeczytaj [docs/safety.md](docs/safety.md) i ustaw w 
 | `device_name` | `Rekuperator` | nazwa urządzenia; wpływa na identyfikatory encji (`*.rekuperator_*`) |
 | `auto_setup` | `true` | automatycznie kopiuje karty, rejestruje zasoby i tworzy dashboard „Rekuperator” |
 | `reset_dashboard` | `false` | `true` jednorazowo nadpisuje ten dashboard wersją z dodatku (potem ustaw z powrotem `false`) |
+| `skip_compat_check` | `false` | `true` pomija kontrolę zgodności z Nano One v15 przed zapisem (**tylko**, jeśli sam zweryfikowałeś rejestry swojego sprzętu; patrz [Bezpieczeństwo](#bezpieczeństwo)) |
 | `allow_write` | `false` | `true` włącza polecenia z HA (tryb, strefy, harmonogram, bypass, filtr) |
 | `filter_interval` | `30` | interwał wymiany filtra z panelu (dni), do wyliczenia „dni do wymiany" |
 | `min_interval` | `10` | minimalny odstęp publikacji pomiarów, s |
@@ -134,6 +145,8 @@ Zmiana `device_name` zmienia prefiks encji. Przy `auto_setup: true` dodatek podm
 ## Dashboard
 
 Pliki: pełny `dashboard/dashboard.yaml`, widoki osobno w `dashboard/views/`, karty `dashboard/*.js`. Instalacja i **aktualizacja**: [dashboard/README.md](dashboard/README.md).
+
+> **Najpierw włącz `allow_write: true` w opcjach dodatku**, inaczej przyciski i listy w widoku Sterowanie nic nie zrobią (odczyty działają zawsze). Brak reakcji przy włączonym zapisie oznacza zwykle, że kontrola zgodności zablokowała zapis (encja „Zgodność z Nano One v15”).
 
 Widok **Sterowanie**: karta AERO 4 (schemat z temperaturami i przepływami, wybór trybu, przyciski biegów, strefy), edytor harmonogramu tygodniowego, trzy karty z encjami: tryb i strefy, bypass, filtr.
 
@@ -149,6 +162,7 @@ Pełna lista z opisem: [docs/entities.md](docs/entities.md). Skrót:
 - `select.rekuperator_bypass_tryb`, `number.rekuperator_bypass_prog_t_zewnetrznej`
 - `sensor.rekuperator_filtr_dni_od_wymiany`, `sensor.rekuperator_filtr_dni_do_wymiany`, `button.rekuperator_filtr_wymieniony_zeruj_licznik`
 - `sensor.rekuperator_harmonogram_nano` (atrybut `dni` z całym tygodniem)
+- `sensor.rekuperator_zgodnosc_z_nano_one_v15` (`OK` albo `Niezgodne: zapis zablokowany`, powody w atrybucie `problemy`)
 - pomiary: `sensor.rekuperator_temperatura_*`, `sensor.rekuperator_bieg`, `..._nawiew`, `..._wyciag`, `..._sprawnosc_odzysku_ciepla`, `binary_sensor.rekuperator_bypass`
 
 ## Bezpieczeństwo
@@ -156,6 +170,7 @@ Pełna lista z opisem: [docs/entities.md](docs/entities.md). Skrót:
 Dodatek zapisuje rejestry urządzenia, więc działa ostrożnie:
 
 - **domyślnie tylko odczyt** (`allow_write: false`),
+- **kontrola zgodności przed zapisem:** po starcie i po każdym pełnym odczycie (co 10 min) dodatek sprawdza, czy wszystkie rejestry, które zapisuje (tryb, strefy, bypass, próg, licznik filtra i cały harmonogram), istnieją i mają wartości z oczekiwanych zakresów. Jeśli nie, zapis jest blokowany, a encja `sensor.rekuperator_zgodnosc_z_nano_one_v15` pokazuje powód. To zabezpiecza przed zapisem na innym panelu (np. Nano Color), ale **nie jest dowodem**, że sprzęt jest identyczny; opcja `skip_compat_check: true` wyłącza kontrolę,
 - twarda lista dozwolonych adresów i wartości (nic z menu serwisowego i instalacyjnego),
 - jedna komenda na 10 s, komendy starsze niż 120 s są pomijane,
 - okno zapisu zawsze zamykane, po zapisie odczyt zwrotny,
@@ -172,7 +187,7 @@ Krótko (całość: [docs/troubleshooting.md](docs/troubleshooting.md)):
 | Brak encji | integracja MQTT działa? dziennik dodatku? poprawne `device`? |
 | Dziennik w porządku, ale encje bez wartości | zamienione A/B, zła prędkość, adapter nie na linii panel–AERO |
 | Encje są, ale wartości puste | odczekaj kilka minut; harmonogram i strefy czytane są co 10 minut |
-| Polecenia nic nie robią | `allow_write: true`? log: „Komenda z HA odrzucona" |
+| Polecenia nic nie robią | `allow_write: true`? encja „Zgodność z Nano One v15” = `OK`? log: „Komenda z HA odrzucona: …” (podaje powód) |
 | Harmonogram nie zapisuje się | użytkownik HA musi być administratorem (`mqtt.publish`) |
 | Brak dashboardu „Rekuperator” | dziennik dodatku: linie `KONFIGURACJA …`; przy błędzie kroki ręczne z `dashboard/README.md` |
 | Karty nie ładują się | zasoby JS dodane jako „Moduł JavaScript"? Ctrl+F5 |

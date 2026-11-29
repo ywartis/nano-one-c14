@@ -45,3 +45,9 @@ W dzienniku dodatku szukaj linii `KONFIGURACJA …`.
 - **Po czasie brak danych, a w logu `brak danych z magistrali przez 120 s`:** zawiesiło się połączenie albo adapter przestał odbierać; dodatek sam otworzy port ponownie. Jeśli powtarza się często, sprawdź zasilanie konwertera, kabel sieciowy i połączenie A/B.
 - Sprawdź w logu start: `Nasłuch … [TCP …]` albo `[port szeregowy …]`, aby upewnić się, że dodatek używa tego adaptera, który zamierzałeś.
 - Zasoby dodane, ale karty nie ładują się (404 dla `/local/…`) przy pierwszej instalacji: jeśli katalog `www` w konfiguracji HA dopiero powstał (w logu: `utworzono katalog …`), uruchom Home Assistanta ponownie raz, bo adresy `/local/` zaczynają działać po starcie z istniejącym `www`.
+
+## „Niezgodne: zapis zablokowany”
+Dodatek sprawdza przed zapisem, czy rejestry sterujące wyglądają jak w Nano One v15 (patrz [safety.md](safety.md)). Atrybut `problemy` encji „Zgodność z Nano One v15” i log (`ZGODNOŚĆ …`) wskazują, który rejestr się nie zgadza.
+- `urządzenie nie ma tego rejestru` / `poza zakresem`: to najpewniej inny panel (np. Nano Color) lub inna wersja oprogramowania. **Nie omijaj kontroli.** Zgłoś w Issues model panelu i ten komunikat; chętnie dopiszę obsługę.
+- `brak odczytu …` tuż po starcie: poczekaj na pierwszy pełny odczyt (do kilku minut przy słabym łączu).
+- Kontrolę wyłącza tylko `skip_compat_check: true`, wyłącznie dla osób, które same zweryfikowały rejestry swojego sprzętu.

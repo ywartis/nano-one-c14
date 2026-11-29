@@ -1,5 +1,9 @@
 # Zmiany
 
+## 0.8.0
+- **Kontrola zgodności przed zapisem:** zapis tylko gdy wszystkie rejestry sterujące istnieją i mają wartości z oczekiwanych zakresów; encja diagnostyczna „Zgodność z Nano One v15”; opcja `skip_compat_check`. Cykliczny odczyt czyta teraz także `0x006C`.
+- Ikona i logo dodatku, dokumentacja dodatku (`DOCS.md`), status beta w README, ostrzeżenie o `allow_write` w sekcji dashboardu.
+
 ## 0.7.2
 - Konfiguracja Lovelace: wersja zasobu (`?v=`) to skrót treści karty, więc każda zmiana pliku odświeża cache; lista zasobów przez `lovelace/resources/list` (z awaryjnym wariantem starszych HA); komunikat o utworzeniu katalogu `www`. Usunięty niepotrzebny import i zależność od `bashio::addon.version`.
 - Dokumentacja: doprecyzowano, co sprawdzono na żywo (reset filtra, zapis harmonogramu z karty, zakres skanu rejestrów).

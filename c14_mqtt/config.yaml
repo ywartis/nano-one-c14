@@ -1,5 +1,5 @@
 name: "C14 Rekuperator MQTT"
-version: "0.7.2"
+version: "0.8.0"
 slug: c14_mqtt
 description: "Compit C14 (Nano One + AERO 4A2) przez RS-485: odczyt i opcjonalne sterowanie, publikacja do MQTT (discovery)"
 arch: [aarch64, amd64, armv7]
@@ -27,6 +27,7 @@ options:
   window_test: ""
   filter_interval: 30
   allow_write: false
+  skip_compat_check: false
   auto_setup: true
   reset_dashboard: false
 schema:
@@ -41,5 +42,6 @@ schema:
   window_test: str?
   filter_interval: int
   allow_write: bool
+  skip_compat_check: bool
   auto_setup: bool
   reset_dashboard: bool

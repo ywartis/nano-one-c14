@@ -13,6 +13,7 @@ Prefiks `rekuperator` pochodzi z opcji `device_name`.
 | `button.rekuperator_filtr_wymieniony_zeruj_licznik` | button | zapisuje 0 do licznika dni od wymiany filtra (sam zapis działa; wartość 0 nie była jeszcze wpisana na prawdziwym urządzeniu) |
 | `sensor.rekuperator_harmonogram_nano` | sensor | stan „OK hh:mm"; atrybut `dni` z harmonogramem; zapis: temat MQTT `c14/rekuperator/harmonogram/set` |
 | `sensor.rekuperator_wynik_ostatniego_sterowania_trybem` | sensor | wynik ostatniego polecenia (OK/BŁĄD) |
+| `sensor.rekuperator_zgodnosc_z_nano_one_v15` | sensor (diagnostyczny) | `OK` albo `Niezgodne: zapis zablokowany`; atrybuty `problemy` (lista powodów), `liczba_problemow`, `sprawdzenie_pominiete` |
 
 Zapis harmonogramu sprawdzono na jednym rejestrze (patrz `registers.md`). Polecenie harmonogramu (MQTT, JSON):
 

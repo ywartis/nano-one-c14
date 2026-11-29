@@ -22,6 +22,7 @@ BYPASS_SET = {"Zamknięty": 0, "Automatyczny": 1, "Otwarty": 2}
 BYPASS_STATE = {v: k for k, v in BYPASS_SET.items()}
 BYPASS_T_REG = 0x0156   # próg T zewn. pracy bypassu, °C (10→11 potwierdzone zapisem 2026-11-29); dozwolone 5-20
 ALLOW_WRITE = os.environ.get("ALLOW_WRITE", "false").lower() == "true"   # bez tego add-on tylko czyta
+SKIP_COMPAT = os.environ.get("SKIP_COMPAT_CHECK", "false").lower() == "true"   # tylko dla osób, które same zweryfikowały swój sprzęt
 FILTER_REG = 0x0351   # dni od wymiany filtra (potwierdzone zapisem 2026-11-29); interwał trzyma panel, nie ma go w rejestrach
 FILTER_INTERVAL = int(os.environ.get("FILTER_INTERVAL", "30") or 30)
 ZONES = {"komfort": (0x006F, "Wydajność strefy komfort"), "eko": (0x0070, "Wydajność strefy eko"),
@@ -366,6 +367,24 @@ def t2q(t):
 def sched_regs():
     """Rejestry godzin (bez rezerwy), po 6 na dzień: batch na dzień."""
     return [tuple(SCHED_BASE + 7 * d + i for i in range(6)) for d in range(len(DAY_KEYS))]
+# Kontrola zgodności przed zapisem: zapis jest dozwolony tylko, gdy KAŻDY rejestr, który dodatek zapisuje, istnieje
+# w urządzeniu i ma wartość z oczekiwanego zakresu (tak wygląda Nano One v15 + AERO 4A2; inne panele, np. Nano Color,
+# mają inną mapę rejestrów i zwykle nie odpowiadają na część z nich albo zwracają inne wartości).
+COMPAT_REGS = {MODE_REG: (0, 6), 0x006F: (0, 3), 0x0070: (0, 3), 0x0071: (0, 3), BYPASS_REG: (0, 2),
+               BYPASS_T_REG: (0, 40), FILTER_REG: (0, 3650)}
+def compat_check(regs):
+    """regs: {adres: (wartość, raw)}. Zwraca (ok, [powody])."""
+    problems = []
+    need = dict(COMPAT_REGS)
+    for d in range(len(DAY_KEYS)):
+        for i in range(6): need[SCHED_BASE + 7 * d + i] = (0, 96)
+    for a, (lo, hi) in sorted(need.items()):
+        v = regs.get(a)
+        if v is None: problems.append(f"brak odczytu 0x{a:04x}")
+        elif v[0] == -1: problems.append(f"0x{a:04x}: urządzenie nie ma tego rejestru")
+        elif not lo <= v[0] <= hi: problems.append(f"0x{a:04x}={v[0]} poza zakresem {lo}-{hi}")
+    return (not problems, problems)
+
 def sched_json(regs):
     """regs: {adres: (wartość, raw)} -> dict dni lub None, gdy brak któregoś rejestru."""
     out = {}
@@ -615,6 +634,9 @@ def main():
     cl.publish("homeassistant/number/c14_rek/bypass_prog/config", json.dumps({"name": "Bypass: próg T zewnętrznej", "unique_id": "c14_rek_bypass_prog",
         "state_topic": f"{base}/bypass_prog", "command_topic": bt_topic, "min": 5, "max": 20, "step": 1, "unit_of_measurement": "°C",
         "mode": "box", "icon": "mdi:thermometer-chevron-up", "availability_topic": f"{base}/status", "device": devinfo}), retain=True)
+    cl.publish("homeassistant/sensor/c14_rek/zgodnosc/config", json.dumps({"name": "Zgodność z Nano One v15", "unique_id": "c14_rek_zgodnosc",
+        "state_topic": f"{base}/zgodnosc", "json_attributes_topic": f"{base}/zgodnosc_szczegoly", "icon": "mdi:shield-check-outline",
+        "entity_category": "diagnostic", "availability_topic": f"{base}/status", "device": devinfo}), retain=True)
     sch = {"name": "Harmonogram Nano", "unique_id": "c14_rek_harmonogram", "state_topic": f"{base}/harmonogram_stan",
            "json_attributes_topic": f"{base}/harmonogram", "availability_topic": f"{base}/status", "icon": "mdi:calendar-clock",
            "device": {"identifiers": ["c14_rek"], "name": name,
@@ -660,8 +682,9 @@ def main():
     wtest = WriteTest(os.environ["WRITE_TEST"]) if (ALLOW_WRITE and os.environ.get("WRITE_TEST")) else None
     wintest = WindowTest(os.environ["WINDOW_TEST"]) if (ALLOW_WRITE and os.environ.get("WINDOW_TEST")) else None
     # okresowy odczyt stref (0x6F-0x71): co 10 min i po każdym zapisie; nie koliduje z zapisem ani skanem (patrz pętla)
-    zr = Reader([tuple(r for r, _n in ZONES.values()) + (FILTER_REG, BYPASS_REG, BYPASS_T_REG)] + sched_regs(), "/share/c14_odczyt.log", "ODCZYT", loop_every=600, max_tries=2) if reader is None else None
+    zr = Reader([tuple(r for r, _n in ZONES.values()) + (FILTER_REG, BYPASS_REG, BYPASS_T_REG), (MODE_REG,)] + sched_regs(), "/share/c14_odczyt.log", "ODCZYT", loop_every=600, max_tries=2) if reader is None else None
     filt_pub = [None]; bypass_pub = [None, None]; warn_ts = [0.0]
+    compat = {"ok": None, "txt": None, "pass": 0.0}   # ok: None = jeszcze nie sprawdzono
     p = Parser(); last = {}; ema = None
     rec = Recorder()
     clog = ChangeLog(os.environ.get("LOG_PATH", "/share/c14_zmiany.jsonl"),
@@ -690,6 +713,17 @@ def main():
                 v = zr.regs.get(zreg)
                 if v is not None and v[0] in ZONE_STATE and zone_pub.get(zk) != v[0]:
                     zone_pub[zk] = v[0]; cl.publish(f"{base}/zona_{zk}", ZONE_STATE[v[0]], retain=True)
+        if zr and zr.pass_done and zr.pass_done != compat["pass"]:      # pełny przebieg odczytu: oceń zgodność sprzętu
+            compat["pass"] = zr.pass_done
+            ok, problems = compat_check(zr.regs)
+            txt = "OK" if ok else "Niezgodne: zapis zablokowany"
+            if compat["txt"] != txt or compat["ok"] != ok:
+                print("ZGODNOŚĆ " + ("OK: rejestry Nano One v15 odpowiadają, zapis możliwy po włączeniu allow_write" if ok
+                      else "NIEZGODNE (zapis zablokowany): " + "; ".join(problems[:6]) + (" …" if len(problems) > 6 else "")), flush=True)
+            compat["ok"], compat["txt"] = ok, txt
+            cl.publish(f"{base}/zgodnosc", txt, retain=True)
+            cl.publish(f"{base}/zgodnosc_szczegoly", json.dumps({"problemy": problems[:20], "liczba_problemow": len(problems),
+                       "sprawdzenie_pominiete": SKIP_COMPAT}, ensure_ascii=False), retain=True)
         if zr:
             bv = zr.regs.get(BYPASS_REG)
             if bv is not None and bv[0] in BYPASS_STATE and bypass_pub[0] != bv[0]:
@@ -718,13 +752,17 @@ def main():
                             if zreg == wa and wv in ZONE_STATE:
                                 zone_pub[zk] = wv; cl.publish(f"{base}/zona_{zk}", ZONE_STATE[wv], retain=True)
             wintest = None
-        if not ALLOW_WRITE and not cmd_q.empty():                # zapisy wyłączone w opcjach: komendy z HA są odrzucane
+        write_ok = ALLOW_WRITE and (SKIP_COMPAT or compat["ok"] is True)
+        if not write_ok and not cmd_q.empty():                   # zapis zablokowany: komendy z HA są odrzucane
             while not cmd_q.empty():
                 try: cmd_q.get_nowait()
                 except Exception: break
             if time.time() - warn_ts[0] > 60:
                 warn_ts[0] = time.time()
-                print("Komenda z HA odrzucona: zapisy są wyłączone (opcja allow_write: false)", flush=True)
+                why = ("zapisy są wyłączone (opcja allow_write: false)" if not ALLOW_WRITE else
+                       "trwa sprawdzanie zgodności sprzętu (do ok. 1 minuty po starcie)" if compat["ok"] is None else
+                       "sprzęt nie przeszedł kontroli zgodności z Nano One v15 (encja „Zgodność z Nano One v15”)")
+                print("Komenda z HA odrzucona: " + why, flush=True)
         if wintest is None and reader is None and wtest is None and not cmd_q.empty() and time.time() - last_cmd > 10 \
                 and (zr is None or zr.state != "listen"):
             ts, wr, opt, key = cmd_q.get()
